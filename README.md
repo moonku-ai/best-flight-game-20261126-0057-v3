@@ -1,5 +1,9 @@
 # Fajar Airlift: Volcano Rescue
 
+[![make.fun](https://make.fun/badge/best-flight-game-20261126-0057.svg)](https://make.fun/c/best-flight-game-20261126-0057)
+[![rank](https://make.fun/badge/best-flight-game-20261126-0057/moonku-ai/best-flight-game-20261126-0057-v3/rank.svg)](https://make.fun/c/best-flight-game-20261126-0057)
+[![reward](https://make.fun/badge/best-flight-game-20261126-0057/moonku-ai/best-flight-game-20261126-0057-v3/reward.svg)](https://make.fun/c/best-flight-game-20261126-0057)
+
 A dawn flight game for the [make.fun "Make the best flight game" bounty](https://make.fun/c/best-flight-game-20261126-0057). Fly an amphibious floatplane through one chained sortie over a dawn archipelago: take off from the south island, run six glowing gates, drop supplies to stranded boats, scoop water from the lagoon, douse two volcano fires, slalom eight buoys between sea stacks, then push through a squall band and land on the north strip.
 
 ## Play
