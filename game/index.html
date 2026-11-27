@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Fajar Airlift: Volcano Rescue</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b1030; }
+  body { font-family: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif; color: #f5f0dc; }
+  #app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .panel { position: fixed; background: rgba(10, 16, 48, 0.62); border: 1px solid rgba(245, 240, 220, 0.22);
+    border-radius: 10px; padding: 10px 12px; backdrop-filter: blur(3px); }
+  .label { font-size: 10px; letter-spacing: 0.12em; color: #b8c4e8; text-transform: uppercase; }
+  .value { font-size: 22px; font-weight: 700; line-height: 1.1; color: #ffffff; font-variant-numeric: tabular-nums; }
+  .unit { font-size: 11px; color: #b8c4e8; margin-left: 2px; }
+  #score-panel { top: 12px; left: 12px; min-width: 210px; }
+  #score-panel .score { font-size: 30px; font-weight: 700; color: #ffc861; font-variant-numeric: tabular-nums; }
+  #score-panel .combo { font-size: 15px; color: #ff9a3d; font-weight: 700; }
+  #v-stage { font-size: 13px; font-weight: 700; color: #ffffff; margin-top: 4px; }
+  #v-banner { font-size: 12px; color: #d7def5; margin-top: 2px; }
+  #feed { margin-top: 6px; font-size: 12px; color: #ffd27a; line-height: 1.45; min-height: 18px; }
+  #map-panel { top: 12px; right: 12px; text-align: center; }
+  #map-panel canvas { display: block; border-radius: 6px; }
+  #radar { margin-top: 6px; border-radius: 6px; }
+  #instruments { left: 12px; bottom: 12px; display: flex; gap: 18px; align-items: flex-end; }
+  .inst { text-align: left; }
+  .bar-wrap { width: 84px; height: 6px; background: rgba(255,255,255,0.18); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+  .bar { height: 100%; background: #38bdf8; border-radius: 3px; }
+  .bar.low { background: #ef4444; }
+  #bar-water { background: #38bdf8; }
+  #bar-dmg { background: #ef4444; }
+  #right-panel { right: 12px; bottom: 12px; width: 282px; }
+  #attitude { display: block; margin: 0 auto 8px auto; border-radius: 6px; border: 1px solid rgba(245,240,220,0.25); }
+  #checklist { font-size: 13px; line-height: 1.5; }
+  .cl-row { display: flex; gap: 6px; color: #9aa7d4; }
+  .cl-name { white-space: nowrap; }
+  .cl-row.cur { color: #ffffff; font-weight: 700; }
+  .cl-row.done { color: #4ade80; }
+  .cl-mark { width: 14px; text-align: center; }
+  .cl-prog { margin-left: auto; color: #b8c4e8; font-variant-numeric: tabular-nums; }
+  #drop-cue { display: none; position: fixed; left: 50%; top: 38%; transform: translateX(-50%);
+    font-size: 34px; font-weight: 800; letter-spacing: 0.08em; color: #22c55e;
+    text-shadow: 0 2px 12px rgba(0,0,0,0.7); }
+  #storm-warn { display: none; position: fixed; left: 50%; top: 30%; transform: translateX(-50%);
+    font-size: 22px; font-weight: 800; color: #fbbf24; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+  #end-screen { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    background: rgba(10, 16, 48, 0.85); border: 1px solid rgba(245,240,220,0.3); border-radius: 14px;
+    padding: 26px 34px; text-align: center; min-width: 420px; }
+  #end-title { font-size: 30px; font-weight: 800; color: #ffc861; }
+  #end-score { font-size: 15px; margin-top: 10px; line-height: 1.6; color: #e8ecff; }
+  #end-hint { font-size: 13px; margin-top: 12px; color: #b8c4e8; }
+  #help { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); font-size: 11px; color: rgba(245,240,220,0.65);
+    background: rgba(10,16,48,0.45); padding: 4px 10px; border-radius: 6px; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.min.js" } }
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="score-panel" class="panel">
+  <div class="label">Score</div>
+  <div><span class="score" id="v-score">0</span> <span class="combo" id="v-combo">x1.00</span></div>
+  <div id="v-stage">STAGE 1/6 TAKEOFF</div>
+  <div id="v-banner">Roll down the runway, rotate at 70 kt.</div>
+  <div id="feed"></div>
+</div>
+
+<div id="map-panel" class="panel">
+  <div class="label">Chart</div>
+  <canvas id="minimap" width="220" height="220"></canvas>
+  <div class="label" style="margin-top:6px">Weather radar</div>
+  <canvas id="radar" width="110" height="110"></canvas>
+</div>
+
+<div id="instruments" class="panel">
+  <div class="inst"><div class="label">Airspeed</div><div class="value"><span id="v-ias">0</span><span class="unit">kt</span></div></div>
+  <div class="inst"><div class="label">Altitude</div><div class="value"><span id="v-alt">0</span><span class="unit">m</span></div></div>
+  <div class="inst"><div class="label">Heading</div><div class="value"><span id="v-hdg">000</span><span class="unit">deg</span></div></div>
+  <div class="inst"><div class="label">Climb</div><div class="value"><span id="v-vsi">+0.0</span><span class="unit">m/s</span></div></div>
+  <div class="inst"><div class="label">Throttle <span id="v-thr">0%</span></div><div class="bar-wrap"><div class="bar" id="bar-thr" style="width:0%"></div></div>
+    <div class="label" style="margin-top:6px">Fuel <span id="v-fuel">100%</span></div><div class="bar-wrap"><div class="bar" id="bar-fuel" style="width:100%"></div></div></div>
+  <div class="inst"><div class="label">Water <span id="v-water">0%</span></div><div class="bar-wrap"><div class="bar" id="bar-water" style="width:0%"></div></div>
+    <div class="label" style="margin-top:6px">Damage <span id="v-dmg">0%</span></div><div class="bar-wrap"><div class="bar" id="bar-dmg" style="width:0%"></div></div></div>
+  <div class="inst"><div class="label">Time</div><div class="value" id="v-time">0:00</div></div>
+</div>
+
+<div id="right-panel" class="panel">
+  <canvas id="attitude" width="120" height="120"></canvas>
+  <div class="label">Mission</div>
+  <div id="checklist"></div>
+</div>
+
+<div id="drop-cue">DROP NOW</div>
+<div id="storm-warn">STORM AHEAD. HOLD ON.</div>
+
+<div id="end-screen">
+  <div id="end-title">SORTIE COMPLETE</div>
+  <div id="end-score"></div>
+  <div id="end-hint">Press R to fly again</div>
+</div>
+
+<div id="help">Arrows fly &middot; W/S throttle &middot; Space airbrake &middot; X drop &middot; C camera &middot; P pause &middot; R restart &middot; M mute</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
